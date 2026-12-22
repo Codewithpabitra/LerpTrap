@@ -716,7 +716,7 @@ export default class GameScene extends Phaser.Scene {
         );
     }
 
-    private endGame(message: string) {
+    private endGame(_message: string) {
         if (this.gameOver) return;
 
         this.gameOver = true;
