@@ -17,12 +17,17 @@ export default class GameScene extends Phaser.Scene {
     private player!: Phaser.Physics.Arcade.Sprite;
     private playerNameText!: Phaser.GameObjects.Text;
 
-    // Correct Phaser type:CursorKeys
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
     private wasd!: Record<string, Phaser.Input.Keyboard.Key>;
     private interactKey!: Phaser.Input.Keyboard.Key;
 
     private nickname = "PLAYER";
+
+    // Persistent player and game session information
+    private playerId = "";
+    private sessionId = "";
+    private startedAt = 0;
+    private scoreSubmitted = false;
 
     private shipScore = 0;
     private flexScore = 0;
@@ -57,6 +62,21 @@ export default class GameScene extends Phaser.Scene {
 
     init(data: SceneData) {
         this.nickname = data?.nickname || "PLAYER";
+
+        // Reuse the same player ID across game sessions.
+        let storedPlayerId = localStorage.getItem("lerptrap_player_id");
+
+        if (!storedPlayerId) {
+            storedPlayerId = crypto.randomUUID();
+            localStorage.setItem("lerptrap_player_id", storedPlayerId);
+        }
+
+        this.playerId = storedPlayerId;
+
+        // Every game attempt gets a new session ID.
+        this.sessionId = crypto.randomUUID();
+        this.startedAt = Date.now();
+        this.scoreSubmitted = false;
 
         this.shipScore = 0;
         this.flexScore = 0;
@@ -177,30 +197,30 @@ export default class GameScene extends Phaser.Scene {
     }
 
     private getFinalVerdict() {
-    const difference = this.shipScore - this.flexScore;
+        const difference = this.shipScore - this.flexScore;
 
-    if (difference >= 15) {
+        if (difference >= 15) {
+            return {
+                title: "BUILD MACHINE",
+                message:
+                    "You actually built something. The judges are looking for you.",
+            };
+        }
+
+        if (difference <= -15) {
+            return {
+                title: "TAB SWITCHING CHAMPION",
+                message:
+                    "47 tabs open. One task completed. Incredible multitasking.",
+            };
+        }
+
         return {
-            title: "BUILD MACHINE",
+            title: "COMMITMENT ISSUES",
             message:
-                "You actually built something. The judges are looking for you.",
+                "You had the vision, the snacks, and the VS Code theme. The execution? Still loading.",
         };
     }
-
-    if (difference <= -15) {
-        return {
-            title: "TAB SWITCHING CHAMPION",
-            message:
-                "47 tabs open. One task completed. Incredible multitasking.",
-        };
-    }
-
-    return {
-        title: "COMMITMENT ISSUES",
-        message:
-            "You had the vision, the snacks, and the VS Code theme. The execution? Still loading.",
-    };
-}
 
     private emitStats() {
         this.game.events.emit("lerptrap:stats", {
@@ -209,6 +229,60 @@ export default class GameScene extends Phaser.Scene {
             flexScore: this.flexScore,
             energy: this.energy,
         });
+    }
+
+    // Save final game result to MongoDB.
+    private async saveResult() {
+        if (this.scoreSubmitted) return;
+
+        this.scoreSubmitted = true;
+
+        const totalScore = this.shipScore + this.flexScore;
+
+        const focus = totalScore > 0
+            ? Math.round((this.shipScore / totalScore) * 100)
+            : 0;
+
+        const result = {
+            playerId: this.playerId,
+            sessionId: this.sessionId,
+            nickname: this.nickname,
+            shipScore: this.shipScore,
+            flexScore: this.flexScore,
+            focus,
+            timeLeft: this.timeLeft,
+            duration: Math.round(
+                (Date.now() - this.startedAt) / 1000
+            ),
+            status: this.shipScore >= 60
+                ? "SHIPPED"
+                : "DEADLINE_MISSED",
+        };
+
+        try {
+            const response = await fetch(
+                "http://localhost:5000/api/scores",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(result),
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Score submission failed"
+                );
+            }
+
+            console.log("SCORE SAVED:", data);
+        } catch (error) {
+            console.error("SCORE SAVE FAILED:", error);
+        }
     }
 
     private createStations() {
@@ -460,25 +534,24 @@ export default class GameScene extends Phaser.Scene {
     }
 
     private updateDrinkRespawns() {
-    const now = this.time.now;
+        const now = this.time.now;
 
-    for (const drink of this.energyDrinks) {
-        if (!drink.available && now >= drink.respawnAt) {
-            // Move the emergency drink beside the player after 10 seconds.
-            if (drink.emergency) {
-                drink.x = this.player.x;
-                drink.y = this.player.y;
+        for (const drink of this.energyDrinks) {
+            if (!drink.available && now >= drink.respawnAt) {
+                if (drink.emergency) {
+                    drink.x = this.player.x;
+                    drink.y = this.player.y;
 
-                drink.sprite.setPosition(
-                    drink.x,
-                    drink.y
-                );
+                    drink.sprite.setPosition(
+                        drink.x,
+                        drink.y
+                    );
+                }
+
+                drink.available = true;
+                drink.sprite.setVisible(true);
             }
-
-            drink.available = true;
-            drink.sprite.setVisible(true);
         }
-    }
     }
 
     private findNearbyObjects() {
@@ -649,6 +722,9 @@ export default class GameScene extends Phaser.Scene {
         this.timerEvent.remove();
         this.physics.pause();
 
+        // Save the final score exactly once.
+        void this.saveResult();
+
         this.interactionText.setVisible(false);
         this.emitStats();
 
@@ -698,7 +774,6 @@ export default class GameScene extends Phaser.Scene {
             .setOrigin(0.5)
             .setDepth(32);
 
-        // Score columns.
         this.add.rectangle(
             335, 260, 230, 100, 0x191919
         )
@@ -758,7 +833,6 @@ export default class GameScene extends Phaser.Scene {
             .setOrigin(0.5)
             .setDepth(32);
 
-        // Funny final verdict
         this.add.text(
             480, 375,
             verdict.title,

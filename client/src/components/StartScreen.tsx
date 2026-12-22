@@ -3,9 +3,13 @@ import { useState } from "react";
 
 interface StartScreenProps {
     onStart: (nickname: string) => void;
+    onLeaderboard: () => void;
 }
 
-export default function StartScreen({ onStart }: StartScreenProps) {
+export default function StartScreen({
+    onStart,
+    onLeaderboard,
+}: StartScreenProps) {
     const [nickname, setNickname] = useState("");
 
     const handleStart = () => {
@@ -102,6 +106,15 @@ export default function StartScreen({ onStart }: StartScreenProps) {
                             [ START GAME ]
                         </button>
                     </form>
+
+                    {/* Leaderboard */}
+                    <button
+                        type="button"
+                        onClick={onLeaderboard}
+                        className="w-full mt-4 h-10 border border-[#555555] text-[#aaaaaa] text-[10px] tracking-[0.16em] hover:bg-[#252525] hover:text-white transition-colors"
+                    >
+                        [ VIEW LEADERBOARD ]
+                    </button>
 
                     {/* Controls */}
                     <div className="mt-7 pt-4 border-t border-[#333333] flex justify-between text-[9px] text-[#777777]">

@@ -1,24 +1,54 @@
+
 import { useCallback, useState } from "react";
 import GameCanvas from "./components/GameCanvas";
 import StartScreen from "./components/StartScreen";
+import Leaderboard from "./components/Leaderboard";
+
+type Screen = "home" | "game" | "leaderboard";
 
 function App() {
     const [nickname, setNickname] = useState("");
+    const [screen, setScreen] = useState<Screen>("home");
 
-    const handleHome = useCallback(() => {
-        localStorage.removeItem("lerptrap_nickname");
-        setNickname("");
+    const handleStart = useCallback((name: string) => {
+        const cleanName = name.trim();
+
+        if (!cleanName) return;
+
+        localStorage.setItem("lerptrap_nickname", cleanName);
+        setNickname(cleanName);
+        setScreen("game");
     }, []);
 
-    return nickname ? (
-        <main className="min-h-screen w-screen overflow-auto bg-[#090B10] flex items-center justify-center p-4">
-            <GameCanvas
-                nickname={nickname}
-                onHome={handleHome}
+    const handleHome = useCallback(() => {
+        setNickname("");
+        setScreen("home");
+    }, []);
+
+    if (screen === "leaderboard") {
+        return (
+            <Leaderboard
+                onBack={() => setScreen("home")}
             />
-        </main>
-    ) : (
-        <StartScreen onStart={setNickname} />
+        );
+    }
+
+    if (screen === "game" && nickname) {
+        return (
+            <main className="min-h-screen w-screen overflow-auto bg-[#090B10] flex items-center justify-center p-4">
+                <GameCanvas
+                    nickname={nickname}
+                    onHome={handleHome}
+                />
+            </main>
+        );
+    }
+
+    return (
+        <StartScreen
+            onStart={handleStart}
+            onLeaderboard={() => setScreen("leaderboard")}
+        />
     );
 }
 
