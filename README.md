@@ -1,7 +1,7 @@
 # LerpTrap
 
 <p align="center">
-  <img src="client/public/favicon.ico" alt="LerpTrap logo" width="80" />
+  <img src="client/public/favicon.png" alt="LerpTrap logo" width="80" />
 </p>
 
 <h3 align="center">Too Many Tabs. One Deadline.</h3>
@@ -32,9 +32,9 @@
 
 ## 🎮 Live Demo
 
-**Play LerpTrap:** [Coming Soon]
+**Play LerpTrap:** [https://lerptrap.onrender.com](https://lerptrap.onrender.com)
 
-**Demo Video:** [Coming Soon]
+**Demo Video:** [Watch LerpTrap Gameplay on YouTube](https://youtu.be/81Fzxpx7eXM)
 
 **GitHub Repository:** [LerpTrap](https://github.com/Codewithpabitra/LerpTrap)
 
@@ -521,8 +521,8 @@ npm start
 - [x] Connect MongoDB persistence.
 - [x] Build global leaderboard.
 - [x] Complete local end-to-end gameplay flow.
-- [ ] Deploy frontend and backend.
-- [ ] Add public demo and gameplay video.
+- [x] Deploy frontend and backend.
+- [x] Add public demo and gameplay video.
 - [ ] Improve server-side score validation.
 
 ## 👨‍💻 Author
