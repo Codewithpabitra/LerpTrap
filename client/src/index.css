@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+#game-container {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#game-container canvas {
+  max-width: 94vw !important;
+  max-height: 88vh !important;
+  width: auto !important;
+  height: auto !important;
+  image-rendering: pixelated;
+}
