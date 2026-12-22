@@ -259,9 +259,10 @@ export default class GameScene extends Phaser.Scene {
                 : "DEADLINE_MISSED",
         };
 
+        const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
         try {
             const response = await fetch(
-                "http://localhost:5000/api/scores",
+                `${API_URL}/api/scores`,
                 {
                     method: "POST",
                     headers: {

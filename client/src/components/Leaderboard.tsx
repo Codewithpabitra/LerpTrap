@@ -25,8 +25,10 @@ export default function Leaderboard({ onBack }: LeaderboardProps) {
             setLoading(true);
             setError("");
 
+            const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
             const response = await fetch(
-                "http://localhost:5000/api/scores/leaderboard"
+                `${API_URL}/api/scores/leaderboard`
             );
 
             const data = await response.json();
